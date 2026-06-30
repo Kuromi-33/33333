@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Bili Danmaku</title>
+
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 30% 30%, #111827, #000);
+  height: 100vh;
+  font-family: "PingFang SC", sans-serif;
+}
+
+/* 弹幕轨道 */
+.track {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 弹幕 */
+.danmu {
+  position: absolute;
+  white-space: nowrap;
+  font-size: 20px;
+  font-weight: bold;
+  color: rgba(255,255,255,0.9);
+  text-shadow: 0 0 10px rgba(255,255,255,0.35);
+  will-change: transform;
+}
+
+/* 不同层级 */
+.fast { font-size: 16px; opacity: 0.4; }
+.mid { font-size: 20px; opacity: 0.7; }
+.slow { font-size: 26px; opacity: 1; text-shadow: 0 0 14px rgba(255,255,255,0.5); }
+</style>
+</head>
+
+<body>
+
+<script>
+const text = "陈欣悦我错了";
+
+/* 轨道数量（B站核心逻辑） */
+const TRACK_COUNT = 10;
+const tracks = Array.from({length: TRACK_COUNT}, () => 0);
+
+/* 创建弹幕 */
+function createDanmu() {
+
+  const el = document.createElement("div");
+  el.className = "danmu";
+
+  /* 随机层级 */
+  const r = Math.random();
+  if (r < 0.33) el.classList.add("fast");
+  else if (r < 0.66) el.classList.add("mid");
+  else el.classList.add("slow");
+
+  el.innerText = text;
+
+  /* 轨道分配（核心） */
+  const trackIndex = getAvailableTrack();
+  const top = trackIndex * (window.innerHeight / TRACK_COUNT);
+  el.style.top = top + "px";
+
+  /* 速度分层 */
+  const duration =
+    el.classList.contains("fast") ? 6 :
+    el.classList.contains("mid") ? 8 :
+    10;
+
+  el.style.transition = `transform ${duration}s linear`;
+  document.body.appendChild(el);
+
+  /* 起始位置 */
+  const startX = window.innerWidth;
+  const endX = -el.offsetWidth;
+
+  el.style.transform = `translateX(${startX}px)`;
+
+  /* 开始动画 */
+  requestAnimationFrame(() => {
+    el.style.transform = `translateX(${endX}px)`;
+  });
+
+  /* 清理 */
+  setTimeout(() => {
+    el.remove();
+  }, duration * 1000);
+}
+
+/* 轨道调度（避免拥堵） */
+function getAvailableTrack() {
+  let minIndex = 0;
+  let minValue = tracks[0];
+
+  for (let i = 1; i < TRACK_COUNT; i++) {
+    if (tracks[i] < minValue) {
+      minValue = tracks[i];
+      minIndex = i;
+    }
+  }
+
+  tracks[minIndex] += 1;
+
+  setTimeout(() => {
+    tracks[minIndex] -= 1;
+  }, 2000);
+
+  return minIndex;
+}
+
+/* 持续生成 */
+setInterval(createDanmu, 200);
+
+/* 初始填充 */
+for (let i = 0; i < 15; i++) {
+  setTimeout(createDanmu, i * 150);
+}
+</script>
+
+</body>
+</html>
